@@ -171,7 +171,11 @@ export const REMOVAL_REASONS = [
   { id: "other", label: "Other" },
 ] as const;
 
-export type WineType = "red" | "white" | "rosé" | "sparkling" | "dessert";
+// "whisky" is the one non-wine type. It reuses the wine fields (winery =
+// distillery, grape_variety = cask/maturation, vintage = distillation year),
+// so nothing in the data shape changes; only the field labels follow the
+// type, see producerLabel/varietyLabel below. Mirrors WINE_TYPES in const.py.
+export type WineType = "red" | "white" | "rosé" | "sparkling" | "dessert" | "whisky";
 
 export const WINE_TYPE_COLORS: Record<WineType, string> = {
   red: "#722F37",
@@ -179,6 +183,7 @@ export const WINE_TYPE_COLORS: Record<WineType, string> = {
   rosé: "#E8A0BF",
   sparkling: "#D4E09B",
   dessert: "#DAA520",
+  whisky: "#B5651D",
 };
 
 export const WINE_TYPE_LABELS: Record<WineType, string> = {
@@ -187,7 +192,19 @@ export const WINE_TYPE_LABELS: Record<WineType, string> = {
   rosé: "Rosé",
   sparkling: "Sparkling",
   dessert: "Dessert",
+  whisky: "Whisky",
 };
+
+// Field labels that read wrong for a whisky: the producer is a distillery
+// (or independent bottler) and the "grape variety" field holds the cask.
+export function producerLabel(type?: string): string {
+  return type === "whisky" ? "Distillery" : "Winery";
+}
+
+export function varietyLabel(type?: string, short = false): string {
+  if (type === "whisky") return "Cask";
+  return short ? "Grape" : "Grape Variety";
+}
 
 // Every physical (row, col) grid slot in a cabinet, in display order,
 // skipping rows configured as bulk/box storage zones.

@@ -1623,7 +1623,7 @@ export class InventoryDialog extends LitElement {
 
       // Validate wine type
       if (wine.type) {
-        const validTypes = ["red", "white", "rosé", "sparkling", "dessert"];
+        const validTypes = Object.keys(WINE_TYPE_LABELS);
         const lt = wine.type.toLowerCase();
         if (validTypes.includes(lt)) {
           wine.type = lt;
@@ -2139,6 +2139,7 @@ export class InventoryDialog extends LitElement {
       { id: "rosé", label: "Rosé" },
       { id: "sparkling", label: "Sparkling" },
       { id: "dessert", label: "Dessert" },
+      { id: "whisky", label: "Whisky" },
     ];
 
     const busy = this._importing || this._restoring || this._backingUp || this._serverBackingUp || this._serverRestoring;
