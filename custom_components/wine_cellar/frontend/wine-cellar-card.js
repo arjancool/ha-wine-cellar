@@ -752,6 +752,7 @@ const WINE_TYPE_COLORS = {
     rosé: "#E8A0BF",
     sparkling: "#D4E09B",
     dessert: "#DAA520",
+    whisky: "#B5651D",
 };
 const WINE_TYPE_LABELS = {
     red: "Red",
@@ -759,7 +760,18 @@ const WINE_TYPE_LABELS = {
     rosé: "Rosé",
     sparkling: "Sparkling",
     dessert: "Dessert",
+    whisky: "Whisky",
 };
+// Field labels that read wrong for a whisky: the producer is a distillery
+// (or independent bottler) and the "grape variety" field holds the cask.
+function producerLabel(type) {
+    return type === "whisky" ? "Distillery" : "Winery";
+}
+function varietyLabel(type, short = false) {
+    if (type === "whisky")
+        return "Cask";
+    return short ? "Grape" : "Grape Variety";
+}
 // Every physical (row, col) grid slot in a cabinet, in display order,
 // skipping rows configured as bulk/box storage zones.
 function getRackSlots(cabinet) {
@@ -1861,6 +1873,7 @@ let CabinetGrid = class CabinetGrid extends i {
             "#E8A0BF": "#f5c0d8", // rosé → brighter pink
             "#D4E09B": "#e8f0b8", // sparkling → brighter green
             "#DAA520": "#f0c040", // dessert → brighter gold
+            "#B5651D": "#d9843a", // whisky → brighter amber
         };
         return brightMap[hex] || hex;
     }
@@ -3779,7 +3792,7 @@ let WineDetailDialog = class WineDetailDialog extends i {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Winery</label>
+            <label>${producerLabel(d.type)}</label>
             <input type="text" .value=${d.winery}
               @input=${(e) => this._updateEditField("winery", e.target.value)} />
           </div>
@@ -3825,7 +3838,7 @@ let WineDetailDialog = class WineDetailDialog extends i {
               @input=${(e) => this._updateEditField("country", e.target.value)} />
           </div>
           <div class="form-group">
-            <label>Grape Variety</label>
+            <label>${varietyLabel(d.type)}</label>
             <input type="text" .value=${d.grape_variety}
               @input=${(e) => this._updateEditField("grape_variety", e.target.value)} />
           </div>
@@ -4100,7 +4113,7 @@ let WineDetailDialog = class WineDetailDialog extends i {
                 ? b `<div class="detail-item"><span class="detail-label">Country</span><span class="detail-value">${wine.country}</span></div>`
                 : A}
                   ${wine.grape_variety
-                ? b `<div class="detail-item"><span class="detail-label">Grape</span><span class="detail-value">${wine.grape_variety}</span></div>`
+                ? b `<div class="detail-item"><span class="detail-label">${varietyLabel(wine.type, true)}</span><span class="detail-value">${wine.grape_variety}</span></div>`
                 : A}
                   ${wine.price
                 ? b `<div class="detail-item"><span class="detail-label">${this.mode === "winelist" ? "Price" : "Purchase Price"}</span><span class="detail-value">${this.currency} ${wine.price.toFixed(2)}</span></div>`
@@ -5756,7 +5769,7 @@ let AddWineDialog = class AddWineDialog extends i {
 
         <div class="form-row">
           <div class="form-group">
-            <label>Winery</label>
+            <label>${producerLabel(this._wineData.type)}</label>
             <input
               type="text"
               .value=${this._wineData.winery || ""}
@@ -5825,7 +5838,7 @@ let AddWineDialog = class AddWineDialog extends i {
         </div>
 
         <div class="form-group">
-          <label>Grape Variety</label>
+          <label>${varietyLabel(this._wineData.type)}</label>
           <input
             type="text"
             .value=${this._wineData.grape_variety || ""}
@@ -6142,7 +6155,7 @@ let AddWineDialog = class AddWineDialog extends i {
           ${this._wineData.winery
             ? b `
                 <div class="summary-row">
-                  <span class="summary-label">Winery</span>
+                  <span class="summary-label">${producerLabel(this._wineData.type)}</span>
                   <span class="summary-value">${this._wineData.winery}</span>
                 </div>
               `
@@ -6853,6 +6866,7 @@ let WineSearchBar = class WineSearchBar extends i {
             { id: "rosé", label: "Rosé" },
             { id: "sparkling", label: "Sparkling" },
             { id: "dessert", label: "Dessert" },
+            { id: "whisky", label: "Whisky" },
         ];
         return b `
       <div class="search-container">
@@ -9818,7 +9832,7 @@ let InventoryDialog = class InventoryDialog extends i {
             }
             // Validate wine type
             if (wine.type) {
-                const validTypes = ["red", "white", "rosé", "sparkling", "dessert"];
+                const validTypes = Object.keys(WINE_TYPE_LABELS);
                 const lt = wine.type.toLowerCase();
                 if (validTypes.includes(lt)) {
                     wine.type = lt;
@@ -10312,6 +10326,7 @@ let InventoryDialog = class InventoryDialog extends i {
             { id: "rosé", label: "Rosé" },
             { id: "sparkling", label: "Sparkling" },
             { id: "dessert", label: "Dessert" },
+            { id: "whisky", label: "Whisky" },
         ];
         const busy = this._importing || this._restoring || this._backingUp || this._serverBackingUp || this._serverRestoring;
         return b `
@@ -13691,11 +13706,7 @@ let WineCellarCard = class WineCellarCard extends i {
                       </div>
                     `
                 : this._buyList.map((item) => {
-                    const typeColor = item.type === "red" ? "#722F37"
-                        : item.type === "white" ? "#F5E6CA"
-                            : item.type === "rosé" ? "#E8A0BF"
-                                : item.type === "sparkling" ? "#D4E09B"
-                                    : "#DAA520";
+                    const typeColor = WINE_TYPE_COLORS[item.type] || WINE_TYPE_COLORS.red;
                     return b `
                         <div class="buy-list-card" @click=${() => this._showBuyListDetail(item)} style="cursor:pointer">
                           ${item.image_url
@@ -13803,15 +13814,7 @@ let WineCellarCard = class WineCellarCard extends i {
                         ? b `<img class="wine-list-thumb" src="${wine.image_url}" alt="" />`
                         : b `<div
                                 class="wine-list-dot"
-                                style="background: ${wine.type === "red"
-                            ? "#722F37"
-                            : wine.type === "white"
-                                ? "#F5E6CA"
-                                : wine.type === "rosé"
-                                    ? "#E8A0BF"
-                                    : wine.type === "sparkling"
-                                        ? "#D4E09B"
-                                        : "#DAA520"}"
+                                style="background: ${WINE_TYPE_COLORS[wine.type] || WINE_TYPE_COLORS.red}"
                               ></div>`}
                           <div class="wine-list-info">
                             <div class="wine-list-name">${wine.name}</div>
