@@ -84,6 +84,14 @@ const sharedStyles = i$3 `
     --wc-border: var(--divider-color, #e0e0e0);
     --wc-shadow: var(--ha-card-box-shadow, 0 2px 6px rgba(0, 0, 0, 0.1));
     --wc-hover: rgba(128, 128, 128, 0.12);
+    /* Room taken by the phone's own status bar and navigation bar. Home
+       Assistant publishes these as --safe-area-inset-*: the Android companion
+       app draws edge to edge and fills them in itself, because the WebView's
+       env() values are not reliable there. Older HA versions don't define
+       them, so fall back to env() (which needs viewport-fit=cover, HA sets
+       that). On desktop all of this resolves to 0px. */
+    --wc-safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --wc-safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
     font-family: var(--paper-font-body1_-_font-family, "Roboto", sans-serif);
   }
 
@@ -327,9 +335,18 @@ const sharedStyles = i$3 `
     .dialog {
       width: 100%;
       max-width: 100%;
-      max-height: 100vh;
+      box-sizing: border-box;
+      max-height: calc(100vh - var(--wc-safe-top));
+      max-height: calc(100dvh - var(--wc-safe-top));
       border-radius: 12px 12px 0 0;
       margin-top: auto;
+      /* The sheet sits on the bottom edge, which on Android is where the
+         navigation buttons are drawn. A transparent border lets the sheet's
+         own background run on underneath them while the scrolling content
+         (and the footer buttons) stop above them. A border rather than
+         padding because several dialogs set padding inline, and a border
+         stays put instead of scrolling along. */
+      border-bottom: var(--wc-safe-bottom) solid transparent;
     }
     .dialog-overlay {
       align-items: flex-end;
@@ -391,6 +408,10 @@ const sharedStyles = i$3 `
     transform: translateX(100%);
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     overflow-y: auto;
+    /* Full height, so keep the header out from under the status bar and the
+       last slot out from under the navigation bar (see .dialog). */
+    border-top: var(--wc-safe-top) solid transparent;
+    border-bottom: var(--wc-safe-bottom) solid transparent;
   }
 
   .depth-panel.open {
@@ -14660,7 +14681,7 @@ WineCellarCard.styles = [
 
       .toast {
         position: fixed;
-        bottom: 20px;
+        bottom: calc(20px + var(--wc-safe-bottom));
         left: 50%;
         transform: translateX(-50%);
         background: #333;
